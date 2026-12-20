@@ -58,18 +58,42 @@ def compute_metrics(service: RagService, dataset_path: Path) -> dict[str, float]
     }
 
 
+def format_markdown(metrics: dict[str, float]) -> str:
+    """Render evaluation metrics as a Markdown table for CI summaries and PR comments."""
+    rows = [
+        ("Retrieval Hit Rate", f"{metrics['retrieval_hit_rate']:.2%}"),
+        ("Answer Faithfulness", f"{metrics['answer_faithfulness']:.2%}"),
+        ("Refusal Accuracy", f"{metrics['refusal_accuracy']:.2%}"),
+        ("Total Cases", f"{int(metrics['total_cases'])}"),
+    ]
+    lines = ["| Metric | Value |", "| --- | --- |"]
+    lines.extend(f"| {label} | {value} |" for label, value in rows)
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate RAG retrieval and grounding quality.")
     parser.add_argument("--min-hit-rate", type=float, default=0.80)
     parser.add_argument("--min-faithfulness", type=float, default=0.80)
+    parser.add_argument(
+        "--format",
+        choices=("json", "markdown"),
+        default="json",
+        help="Output format for the metrics summary (default: json).",
+    )
     args = parser.parse_args()
 
     service = RagService(settings=settings)
     service.ingest_directory(SAMPLE_DATA_DIR, group_map=GROUP_MAP)
 
     metrics = compute_metrics(service, GROUND_TRUTH_PATH)
-    print(json.dumps(metrics, indent=2))
+    if args.format == "markdown":
+        print(format_markdown(metrics))
+    else:
+        print(json.dumps(metrics, indent=2))
 
+    # In markdown mode stdout stays a clean table that can be piped into a PR comment.
+    status_stream = sys.stderr if args.format == "markdown" else sys.stdout
     if (
         metrics["retrieval_hit_rate"] < args.min_hit_rate
         or metrics["answer_faithfulness"] < args.min_faithfulness
@@ -78,7 +102,7 @@ def main() -> int:
         print("FAILED: Evaluation metrics below regression threshold.", file=sys.stderr)
         return 1
 
-    print("PASSED: All RAG regression thresholds met.")
+    print("PASSED: All RAG regression thresholds met.", file=status_stream)
     return 0
 
 

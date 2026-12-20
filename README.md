@@ -54,6 +54,8 @@ The CI workflow runs `python -m eval.run_eval --min-hit-rate 0.80 --min-faithful
 | **Answer Faithfulness** | >= 0.80 | Grounded answer contains all expected factual keywords without refusal |
 | **Refusal Accuracy** | 1.00 | Out-of-scope and unauthorized RBAC queries explicitly refused |
 
+Pass `--format markdown` to `python -m eval.run_eval` to print the metrics as a Markdown table on stdout (for CI job summaries or PR comments; the pass/fail status goes to stderr); the default remains JSON.
+
 Production deployments can enable `LANGSMITH_TRACING=true` and run RAGAS faithfulness/context-precision scoring on prompt revisions.
 
 ## Getting Started
