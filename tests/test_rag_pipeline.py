@@ -19,6 +19,16 @@ def test_pii_redaction_masks_sensitive_entities() -> None:
     assert result.redacted_counts["SSN"] == 1
 
 
+def test_pii_redaction_masks_ipv4_addresses() -> None:
+    raw = "Audit log from 192.168.1.42 and 10.0.0.7; ignore version 999.999.1.1."
+    result = redact_pii(raw)
+    assert "192.168.1.42" not in result.text
+    assert "10.0.0.7" not in result.text
+    assert "999.999.1.1" in result.text
+    assert result.redacted_counts["IPV4"] == 2
+    assert result.text.count("[REDACTED_IPV4]") == 2
+
+
 def test_health_endpoint_and_seeded_docs() -> None:
     with TestClient(app) as client:
         resp = client.get("/health")
